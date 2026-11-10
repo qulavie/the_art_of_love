@@ -51,7 +51,7 @@ const prevPos = (pos) => {
 const card = () => $("card");
 
 function placeholder(i, title) {
-    const h = (215 + i * 23) % 360;
+    const h = (330 + i * 14) % 360;
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">
     <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="hsl(${h},55%,42%)"/><stop offset="1" stop-color="hsl(${(h + 40) % 360},60%,22%)"/></linearGradient></defs>
@@ -59,6 +59,22 @@ function placeholder(i, title) {
     <text x="48" y="330" font-family="Unbounded,sans-serif" font-size="220" font-weight="700" fill="rgba(255,255,255,.18)">${pad(i + 1)}</text>
     <text x="52" y="530" font-family="Golos Text,sans-serif" font-size="34" fill="rgba(255,255,255,.85)">${esc(title)} — добавьте фото</text></svg>`;
     return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+}
+
+/* Высота блока с фото подстраивается под пропорции текущей картинки */
+function fitGallery() {
+    const shots = $("shots"),
+        g = shots.closest(".gallery");
+    if (!g) return;
+    const imgs = shots.querySelectorAll("img");
+    if (!imgs.length) return;
+    const k = Math.min(
+        imgs.length - 1,
+        Math.max(0, Math.round(shots.scrollLeft / shots.clientWidth)),
+    );
+    const im = imgs[k];
+    if (!im?.naturalWidth) return;
+    g.style.aspectRatio = im.naturalWidth + " / " + im.naturalHeight;
 }
 
 /* ---------- Sidebar ---------- */
@@ -126,9 +142,11 @@ function renderCard(pos) {
                 img.onerror = null;
                 img.src = img.dataset.ph;
             };
+            img.onload = fitGallery;
             img.onclick = () => openLightbox(img.src);
         });
     $("shots").scrollLeft = 0;
+    fitGallery();
     $("dots").innerHTML =
         imgs.length > 1
             ? imgs
@@ -137,6 +155,12 @@ function renderCard(pos) {
             : "";
 
     const texts = (o.text || []).map((t) => `<p class="t">${esc(t)}</p>`).join("");
+    const more = (o.links || [])
+        .map(
+            ([t, u]) =>
+                `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`,
+        )
+        .join("");
     const plan = s.museum ? `<div class="plan" id="plan"></div>` : "";
     $("cardBody").innerHTML = ex
         ? `
@@ -144,6 +168,7 @@ function renderCard(pos) {
     <h2>${esc(ex.title)}</h2>
     <p class="card-sub">${esc(ex.room)} · экспонат ${it.e + 1} из ${s.museum.exhibits.length}</p>
     ${texts}
+    ${more ? `<div class="links">${more}</div>` : ""}
     ${plan}`
         : `
     <p class="card-num">${pad(it.s + 1)}</p>
@@ -153,6 +178,7 @@ function renderCard(pos) {
     ${s.facts?.length ? `<div class="facts">${s.facts.map(([k, v]) => `<div class="fact"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join("")}</div>` : ""}
     ${s.tip ? `<div class="tip">${esc(s.tip)}</div>` : ""}
     ${s.museum ? `<button class="enter" id="enterBtn">Осмотреть экспонаты</button>${plan}${exList(it.s)}` : ""}
+    ${more ? `<div class="links">${more}</div>` : ""}
     <div class="links">
       <a href="https://yandex.ru/maps/?rtext=~${lat},${lon}&rtt=pd" target="_blank" rel="noopener">Проложить маршрут сюда</a>
       <a href="https://yandex.ru/maps/?pt=${lon},${lat}&z=17&l=map" target="_blank" rel="noopener">Открыть в Яндекс Картах</a>
@@ -174,6 +200,7 @@ $("shots").addEventListener("scroll", (e) => {
     $("dots")
         .querySelectorAll("span")
         .forEach((d, j) => d.classList.toggle("on", j === k));
+    fitGallery();
 });
 
 /* ---------- План музея ---------- */
@@ -354,7 +381,7 @@ document.addEventListener("keydown", (e) => {
         return;
     }
     if ($("lightbox").classList.contains("open")) {
-        if (e.key === "Escape") $("lightbox").classList.remove("open");
+        if (e.key === "Escape") closeLightbox();
         return;
     }
     if (state.pos < 0) return;
@@ -363,10 +390,24 @@ document.addEventListener("keydown", (e) => {
     if (e.key === "ArrowLeft") $("prevBtn").click();
 });
 function openLightbox(src) {
-    $("lightbox").querySelector("img").src = src;
-    $("lightbox").classList.add("open");
+    const lb = $("lightbox");
+    lb.querySelector("img").src = src;
+    lb.classList.add("open");
+    lb.classList.remove("zoomed");
 }
-$("lightbox").onclick = () => $("lightbox").classList.remove("open");
+function closeLightbox() {
+    $("lightbox").classList.remove("open", "zoomed");
+}
+// Клик по фото — увеличить до натурального размера (можно прокручивать), повторный — вернуть.
+// Клик мимо фото или Esc — закрыть.
+$("lightbox").onclick = (e) => {
+    const lb = $("lightbox");
+    if (e.target.tagName === "IMG") {
+        lb.classList.toggle("zoomed");
+        lb.scrollTop = 0;
+        lb.scrollLeft = 0;
+    } else closeLightbox();
+};
 
 /* ---------- Map ---------- */
 function loadYmaps() {
@@ -422,7 +463,7 @@ function initMap() {
 }
 
 /* ---------- Маршруты: пешком и транспорт ---------- */
-const WALK = { color: "#3B4656", width: 4, dash: "shortdash" };
+const WALK = { color: "#5a3f4a", width: 4, dash: "shortdash" };
 // Цвета транспорта подобраны так, чтобы не совпадать с цветами веток метро
 const TRANSIT = {
     metro: { icon: "🚇", label: "Метро", color: "#6B7280" },
@@ -781,8 +822,8 @@ function styleLeg(i) {
     const passed = i < curStop();
     const accent =
         getComputedStyle(document.documentElement)
-            .getPropertyValue("--accent")
-            .trim() || "#1F4FD8";
+            .getPropertyValue("--map-accent")
+            .trim() || "#b0315b";
     (legObjs[i] || []).forEach((o) => {
         if (!o.base) return;
         const b = o.base;
