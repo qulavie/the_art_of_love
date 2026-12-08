@@ -13,7 +13,7 @@
             href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Unbounded:wght@500;700&display=swap"
             rel="stylesheet"
         />
-        <link rel="stylesheet" href="styles.css" />
+        <link rel="stylesheet" href="styles.css?v=paper-intro" />
     </head>
     <body>
         <div class="app">
@@ -28,6 +28,9 @@
                     </div>
                     <button class="start" id="startBtn">
                         Начать экскурсию
+                    </button>
+                    <button class="intro-link" id="introBtn" type="button" aria-haspopup="dialog">
+                        Вступление
                     </button>
                 </div>
                 <div class="progress"><i id="prog"></i></div>
@@ -67,10 +70,65 @@
                 </article>
             </main>
         </div>
+        <dialog class="intro-dialog" id="introDialog" aria-labelledby="introTitle">
+            <div class="intro-panel">
+                <img class="intro-charm intro-charm-star" src="img/intro/star.webp" alt="" />
+                <img class="intro-charm intro-charm-heart" src="img/intro/heart.webp" alt="" />
+                <h2 id="introTitle" tabindex="-1" autofocus>Искусство <em>любить</em></h2>
+                <div class="intro-copy">
+                    <svg class="intro-cartouche" viewBox="0 0 600 400" preserveAspectRatio="none" aria-hidden="true">
+                        <defs>
+                            <path id="intro-cartouche-outline" vector-effect="non-scaling-stroke" d="
+                                M300 4
+                                C272 32 238 28 199 21
+                                C133 9 84 19 75 58
+                                C39 62 25 86 31 112
+                                C34 130 45 144 54 151
+                                C22 161 23 182 4 200
+                                C23 218 22 239 54 249
+                                C45 256 34 270 31 288
+                                C25 314 39 338 75 342
+                                C84 381 133 391 199 379
+                                C238 372 272 368 300 396
+                                C328 368 362 372 401 379
+                                C467 391 516 381 525 342
+                                C561 338 575 314 569 288
+                                C566 270 555 256 546 249
+                                C578 239 577 218 596 200
+                                C577 182 578 161 546 151
+                                C555 144 566 130 569 112
+                                C575 86 561 62 525 58
+                                C516 19 467 9 401 21
+                                C362 28 328 32 300 4Z" />
+                            <radialGradient id="intro-cartouche-paper">
+                                <stop stop-color="#fff8e9" />
+                                <stop offset="0.76" stop-color="#f8edd4" />
+                                <stop offset="1" stop-color="#e6d3ad" />
+                            </radialGradient>
+                            <clipPath id="intro-cartouche-clip">
+                                <use href="#intro-cartouche-outline" />
+                            </clipPath>
+                        </defs>
+                        <use href="#intro-cartouche-outline" fill="url(#intro-cartouche-paper)" stroke="#b49a70" />
+                        <g clip-path="url(#intro-cartouche-clip)" opacity=".78">
+                            <svg width="600" height="400" viewBox="260 215 630 380" preserveAspectRatio="xMidYMid slice">
+                                <image href="img/intro/night-cartouche.webp" width="1150" height="813" />
+                            </svg>
+                        </g>
+                        <g fill="none" stroke="#90744d" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
+                            <use href="#intro-cartouche-outline" transform="translate(9 9) scale(.97 .955)" />
+                            <use href="#intro-cartouche-outline" transform="translate(15 15) scale(.95 .925)" />
+                        </g>
+                    </svg>
+                    <div class="intro-copy-text" id="tourIntro"></div>
+                </div>
+                <button class="start intro-action" id="introAction" type="button"></button>
+            </div>
+        </dialog>
         <div class="lightbox" id="lightbox"><img alt="" /></div>
         <div class="planfs" id="planFs"><div class="planfs-inner" id="planFsInner"></div></div>
 
         <script src="data.js"></script>
-        <script src="app.js"></script>
+        <script src="app.js?v=paper-intro"></script>
     </body>
 </html>

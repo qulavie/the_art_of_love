@@ -9,7 +9,7 @@
     --done: #ec93ad;
     --on-done: #2a1c22;
     --map-accent: #b0315b;
-    --plan-ink: #2f1d26;
+    --upcoming-room-fill: rgba(154, 91, 131, 0.25);
     --accent-fill: rgba(176, 49, 91, 0.2);
     --done-fill: rgba(236, 147, 173, 0.35);
     --shadow: rgba(76, 32, 50, 0.22);
@@ -30,7 +30,6 @@
         --done: #ec93ad;
         --on-done: #2a1c22;
         --map-accent: #b0315b;
-        --plan-ink: #2f1d26;
         --accent-fill: rgba(242, 167, 191, 0.22);
         --done-fill: rgba(236, 147, 173, 0.32);
         --shadow: rgba(0, 0, 0, 0.45);
@@ -116,6 +115,120 @@ button {
     background: var(--accent);
     color: var(--panel);
     font-weight: 600;
+}
+.intro-link {
+    display: block;
+    margin: 8px auto 0;
+    padding: 4px 10px;
+    border: 0;
+    background: transparent;
+    color: var(--accent);
+    font-size: 14px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+.intro-dialog {
+    width: min(764px, calc(100% - 8px));
+    max-height: calc(100% - 8px);
+    padding: 16px clamp(17px, 7vw, 66px) 37px;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+}
+.intro-dialog::backdrop {
+    background: rgba(31, 16, 25, 0.53);
+    backdrop-filter: blur(5px);
+}
+.intro-panel {
+    position: relative;
+    padding: clamp(24px, 6vw, 38px) clamp(16px, 5vw, 46px);
+    border: 1px solid var(--line);
+    border-radius: clamp(42px, 6vw, 58px);
+    background: radial-gradient(ellipse at top center, var(--accent-soft), transparent 76%),
+        var(--panel);
+    box-shadow: 0 12px 40px var(--shadow);
+    text-align: center;
+}
+.intro-charm {
+    position: absolute;
+    height: auto;
+    pointer-events: none;
+    filter: drop-shadow(0 3px 4px rgba(62, 33, 18, 0.26));
+}
+.intro-charm-star {
+    top: clamp(58px, 8vw, 70px);
+    right: clamp(-59px, -5vw, -12px);
+    width: clamp(54px, 12vw, 140px);
+}
+.intro-charm-heart {
+    bottom: -6px;
+    left: clamp(-36px, -3vw, -8px);
+    width: clamp(68px, 14vw, 156px);
+    transform: rotate(-27deg);
+}
+.intro-panel h2 {
+    position: relative;
+    margin: 0 0 24px;
+    font: 400 clamp(38px, 8vw, 65px) / 0.98 Georgia, serif;
+    letter-spacing: -0.045em;
+}
+.intro-panel h2::before,
+.intro-panel h2::after {
+    content: "";
+    position: absolute;
+    top: 43%;
+    width: clamp(12px, 3vw, 19px);
+    aspect-ratio: 1;
+    background: linear-gradient(135deg, #f8e6ab 15%, #bd8a45 52%, #8d5f30);
+    clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+}
+.intro-panel h2::before {
+    left: clamp(0px, 10% - 24px, 28px);
+}
+.intro-panel h2::after {
+    right: clamp(0px, 10% - 24px, 28px);
+}
+.intro-panel h2 em {
+    display: block;
+    color: var(--accent);
+}
+.intro-panel h2:focus {
+    outline: none;
+}
+.intro-copy {
+    display: grid;
+    grid-template-areas: "cartouche";
+    container-type: inline-size;
+    position: relative;
+    margin-inline: clamp(-38px, -5vw, -14px);
+    color: #382723;
+    font: 400 clamp(15px, 2.8vw, 18px) / 1.42 Georgia, "Times New Roman", serif;
+}
+.intro-cartouche {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+.intro-copy-text {
+    grid-area: cartouche;
+    z-index: 0;
+    place-self: center;
+    width: 100%;
+    padding: clamp(47px, 8cqi, 56px) clamp(43px, 15cqi, 92px);
+}
+.intro-copy p {
+    max-width: 44ch;
+    margin: 0 auto;
+}
+.intro-copy p + p {
+    margin-top: 14px;
+}
+.intro-action {
+    width: auto;
+    margin-top: 20px;
+    padding-inline: 22px;
+    border-radius: 999px;
 }
 .progress {
     height: 4px;
@@ -421,15 +534,8 @@ button {
     display: block;
     cursor: zoom-in;
 }
-.shot figcaption {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    padding: 28px 18px 12px;
-    font-size: 13px;
-    color: #fff;
-    background: linear-gradient(transparent, rgba(48, 22, 34, 0.65));
+.gallery.cropped .shot img {
+    object-fit: cover;
 }
 .dots {
     position: absolute;
@@ -440,13 +546,16 @@ button {
     justify-content: center;
     gap: 6px;
 }
-.dots span {
+.dots button {
     width: 7px;
     height: 7px;
+    padding: 0;
+    border: 0;
+    cursor: pointer;
     border-radius: 50%;
     background: rgba(255, 255, 255, 0.55);
 }
-.dots span.on {
+.dots button.on {
     background: #fff;
 }
 .close {
@@ -486,6 +595,8 @@ button {
     font-size: 15px;
 }
 .card-body p.t {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
     margin: 0 0 14px;
     max-width: 62ch;
 }
@@ -571,6 +682,7 @@ button {
 }
 .plan .seg {
     margin-bottom: 10px;
+    flex-wrap: wrap;
 }
 .plan-box {
     position: relative;
@@ -599,6 +711,8 @@ button {
 }
 .planfs-inner .plan-box {
     cursor: zoom-out;
+    width: min(100%, calc((100dvh - 40px) * var(--plan-ratio)));
+    margin-inline: auto;
 }
 .plan-box img {
     display: block;
@@ -629,10 +743,9 @@ button {
     marker-end: url(#arw);
 }
 .plan-box .room {
-    fill: none;
-    stroke: var(--plan-ink);
+    fill: var(--upcoming-room-fill);
+    stroke: none;
     stroke-width: 8;
-    stroke-opacity: 0.7;
 }
 .plan-box .room.done {
     fill: var(--done-fill);

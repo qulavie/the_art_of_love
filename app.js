@@ -14,6 +14,18 @@ const esc = (s) =>
                 "'": "&#39;",
             })[c],
     );
+const linkify = (text) =>
+    text.split(/(https:\/\/[^\s]+)/).map((part, i) => {
+        const label = esc(part);
+        return i % 2
+            ? `<a href="${label}" target="_blank" rel="noopener">${label}</a>`
+            : label;
+    }).join("");
+const renderParagraph = (text) => {
+    const italic = text.startsWith("*") && text.endsWith("*");
+    const body = italic ? `<em>${linkify(text.slice(1, -1))}</em>` : linkify(text);
+    return `<p class="t">${body}</p>`;
+};
 const pad = (n) => String(n).padStart(2, "0");
 const isMobile = () => matchMedia("(max-width:860px)").matches;
 
@@ -66,6 +78,10 @@ function fitGallery() {
     const shots = $("shots"),
         g = shots.closest(".gallery");
     if (!g) return;
+    if (g.dataset.ratio) {
+        g.style.aspectRatio = g.dataset.ratio;
+        return;
+    }
     const imgs = shots.querySelectorAll("img");
     if (!imgs.length) return;
     const k = Math.min(
@@ -81,6 +97,7 @@ function fitGallery() {
 function renderSidebar() {
     $("tourTitle").textContent = TOUR.title;
     $("tourSub").textContent = TOUR.subtitle;
+    $("tourIntro").innerHTML = TOUR.intro.map((text) => `<p>${esc(text)}</p>`).join("");
     $("stCount").textContent = TOUR.stops.length;
     $("stops").innerHTML = TOUR.stops
         .map(
@@ -128,12 +145,14 @@ function renderCard(pos) {
         o = ex || s,
         [lat, lon] = s.coords;
     const imgs = o.images?.length ? o.images : [{ src: "", caption: "" }];
+    const gallery = $("shots").closest(".gallery");
+    gallery.dataset.ratio = o.imageRatio || "";
+    gallery.classList.toggle("cropped", !!o.imageRatio);
+    gallery.style.aspectRatio = o.imageRatio || "4 / 3";
     $("shots").innerHTML = imgs
-        .map(
-            (im) => `
+        .map((im) => `
     <figure class="shot"><img src="${esc(im.src || placeholder(pos, o.title))}" alt="${esc(im.caption || o.title)}" loading="lazy"
-      data-ph="${placeholder(pos, o.title)}">${im.caption ? `<figcaption>${esc(im.caption)}</figcaption>` : ""}</figure>`,
-        )
+      data-ph="${placeholder(pos, o.title)}"></figure>`)
         .join("");
     $("shots")
         .querySelectorAll("img")
@@ -150,32 +169,42 @@ function renderCard(pos) {
     $("dots").innerHTML =
         imgs.length > 1
             ? imgs
-                  .map((_, k) => `<span class="${k ? "" : "on"}"></span>`)
+                  .map((_, k) => `<button class="${k ? "" : "on"}" aria-label="Изображение ${k + 1}" aria-current="${k === 0}"></button>`)
                   .join("")
             : "";
+    $("dots").querySelectorAll("button").forEach((button, k) => {
+        button.onclick = () => $("shots").scrollTo({
+            left: k * $("shots").clientWidth,
+            behavior: "smooth",
+        });
+    });
 
-    const texts = (o.text || []).map((t) => `<p class="t">${esc(t)}</p>`).join("");
+    const texts = (o.text || []).map(renderParagraph).join("");
     const more = (o.links || [])
         .map(
             ([t, u]) =>
                 `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`,
         )
         .join("");
-    const plan = s.museum ? `<div class="plan" id="plan"></div>` : "";
+    const plan = s.museum?.plan ? `<div class="plan" id="plan"></div>` : "";
+    const facts = o.facts?.length
+        ? `<div class="facts">${o.facts.map(([k, v]) => `<div class="fact"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join("")}</div>`
+        : "";
     $("cardBody").innerHTML = ex
         ? `
     <p class="card-num">${pad(it.e + 1)}</p>
     <h2>${esc(ex.title)}</h2>
-    <p class="card-sub">${esc(ex.room)} · экспонат ${it.e + 1} из ${s.museum.exhibits.length}</p>
+    <p class="card-sub">${ex.room ? `${esc(ex.room)} · ` : ""}экспонат ${it.e + 1} из ${s.museum.exhibits.length}</p>
     ${texts}
+    ${facts}
     ${more ? `<div class="links">${more}</div>` : ""}
     ${plan}`
         : `
     <p class="card-num">${pad(it.s + 1)}</p>
     <h2>${esc(s.title)}</h2>
-    <p class="card-sub">${esc(s.subtitle)}${s.duration ? " · " + esc(s.duration) : ""}</p>
+    <p class="card-sub">${esc(s.subtitle)}</p>
     ${texts}
-    ${s.facts?.length ? `<div class="facts">${s.facts.map(([k, v]) => `<div class="fact"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join("")}</div>` : ""}
+    ${facts}
     ${s.tip ? `<div class="tip">${esc(s.tip)}</div>` : ""}
     ${s.museum ? `<button class="enter" id="enterBtn">Осмотреть экспонаты</button>${plan}${exList(it.s)}` : ""}
     ${more ? `<div class="links">${more}</div>` : ""}
@@ -184,7 +213,7 @@ function renderCard(pos) {
       <a href="https://yandex.ru/maps/?pt=${lon},${lat}&z=17&l=map" target="_blank" rel="noopener">Открыть в Яндекс Картах</a>
     </div>`;
     if (s.museum) {
-        renderPlan();
+        if (s.museum.plan) renderPlan();
         const b = $("enterBtn");
         if (b) b.onclick = () => openPos(stopPos(it.s) + 1);
         $("cardBody")
@@ -198,57 +227,67 @@ function renderCard(pos) {
 $("shots").addEventListener("scroll", (e) => {
     const k = Math.round(e.target.scrollLeft / e.target.clientWidth);
     $("dots")
-        .querySelectorAll("span")
-        .forEach((d, j) => d.classList.toggle("on", j === k));
+        .querySelectorAll("button")
+        .forEach((d, j) => {
+            d.classList.toggle("on", j === k);
+            d.setAttribute("aria-current", String(j === k));
+        });
     fitGallery();
 });
 
 /* ---------- План музея ---------- */
-function planSvg(pos, fwd, back) {
+function planSegments(path) {
+    const segments = [];
+    let segment = [];
+    for (const point of [...path, null]) {
+        if (!point || (segment.length && point[0] !== segment[0][0])) {
+            if (segment.length > 1) segments.push(segment);
+            segment = [];
+        }
+        if (point) segment.push(point);
+    }
+    return segments;
+}
+
+function planSvg(pos, segments) {
     const m = museumOf(pos),
         F = state.floor,
         it = items[pos],
         base = stopPos(it.s) + 1;
-    const line = (path, cls) => {
-        const runs = [];
-        let run = [];
-        (path || []).forEach((p) => {
-            if (p && p[0] === F) run.push(p[1] + "," + p[2]);
-            else {
-                if (run.length > 1) runs.push(run);
-                run = [];
-            }
-        });
-        if (run.length > 1) runs.push(run);
-        return runs
-            .map((r) => `<polyline class="${cls}" points="${r.join(" ")}"/>`)
-            .join("");
-    };
     const edge = (p, dir, label) => {
         const tip = p[2] + dir * 40;
         return `<line class="ext" x1="${p[1]}" y1="${p[2]}" x2="${p[1]}" y2="${tip}"/><text class="extl" x="${p[1] + 18}" y="${tip + 12}">${label}</text>`;
     };
 
     let out = `<defs><marker id="arw" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10z"/></marker></defs>`;
+    const rooms = new Map();
     m.exhibits.forEach((ex, k) => {
         if (ex.at[0] !== F) return;
-        const cls =
-            "room" +
-            (k === it.e
-                ? " cur"
-                : state.visited.has(base + k) && base + k !== pos
-                  ? " done"
-                  : "");
+        const priority = k === it.e ? 2 : state.visited.has(base + k) ? 1 : 0;
         ex.areas.forEach(([x1, y1, x2, y2]) => {
-            out += `<rect class="${cls}" x="${Math.min(x1, x2)}" y="${Math.min(y1, y2)}" width="${Math.abs(x2 - x1)}" height="${Math.abs(y2 - y1)}"/>`;
+            const bounds = [Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1)];
+            const key = bounds.join(",");
+            if (!rooms.has(key) || rooms.get(key).priority < priority) {
+                rooms.set(key, { bounds, priority });
+            }
         });
     });
-    out += line(fwd, "fwd");
+    for (const { bounds: [x, y, width, height], priority } of [...rooms.values()].sort((a, b) => a.priority - b.priority)) {
+        const cls = ["room", "room done", "room cur"][priority];
+        out += `<rect class="${cls}" x="${x}" y="${y}" width="${width}" height="${height}"/>`;
+    }
+    for (const segment of segments) {
+        if (segment[0][0] !== F) continue;
+        const points = segment.map(([, x, y]) => `${x},${y}`).join(" ");
+        out += `<polyline class="fwd" points="${points}"/>`;
+    }
 
     const entry = m.entry[0],
         exit = m.exhibits.at(-1).to.at(-1);
-    if (entry[0] === F) out += edge(entry, -1, "Вход");
-    if (exit[0] === F) out += edge(exit, 1, "Выход");
+    if (!m.planLabels) {
+        if (entry[0] === F) out += edge(entry, -1, "Вход");
+        if (exit[0] === F) out += edge(exit, 1, "Выход");
+    }
     return out;
 }
 function exList(si) {
@@ -256,7 +295,7 @@ function exList(si) {
     return `<ol class="exlist">${TOUR.stops[si].museum.exhibits
         .map(
             (ex, k) =>
-                `<li><button data-p="${base + k}"><b>${k + 1}</b>${esc(ex.title)}<small>${esc(ex.room)}</small></button></li>`,
+                `<li><button data-p="${base + k}"><b>${k + 1}</b>${esc(ex.title)}${ex.room ? `<small>${esc(ex.room)}</small>` : ""}</button></li>`,
         )
         .join("")}</ol>`;
 }
@@ -264,6 +303,10 @@ function planNote(pos, fwd) {
     const it = items[pos],
         m = museumOf(pos),
         F = state.floor;
+    if (m.planLabels) {
+        const step = exOf(pos) || m;
+        return step.planNotes?.[F] || "На этом плане нет участка текущего перехода";
+    }
     const change = fwd?.find((p) => p && p[0] !== F);
     if (change)
         return change[0] > F
@@ -276,36 +319,40 @@ function renderPlan() {
     const el = $("plan");
     if (!el || state.pos < 0) return;
     const pos = state.pos,
-        it = items[pos],
         m = museumOf(pos),
         ex = exOf(pos);
+    if (!m?.plan) return;
     const fwd = ex ? [ex.at, ...ex.to] : m.entry;
-    const back = it.e === 0 ? m.entry : it.e > 0 ? m.exhibits[it.e - 1].to : null;
+    const segments = planSegments(fwd);
+    const floors = [...new Set(segments.map((segment) => segment[0][0]))];
+    if (floors.length && !floors.includes(state.floor)) state.floor = floors[0];
+    const [width, height] = m.planSizes?.[state.floor] ?? m.size;
+    const label = m.planLabels?.[state.floor] ?? `${state.floor} этаж`;
+    const floorButtons = floors.length > 1
+        ? `<div class="seg">${floors.map((f) =>
+            `<button data-f="${f}" class="${f === state.floor ? "on" : ""}">${esc(m.planLabels?.[f] ?? `${f} этаж`)}</button>`,
+        ).join("")}</div>`
+        : "";
     el.innerHTML = `
-    <div class="seg">${Object.keys(m.plan)
-        .map(
-            (f) =>
-                `<button data-f="${f}" class="${+f === state.floor ? "on" : ""}">${f} этаж</button>`,
-        )
-        .join("")}</div>
-    <div class="plan-box">
-      <img src="${m.plan[state.floor]}" alt="План ${state.floor} этажа">
-      <svg viewBox="0 0 ${m.size[0]} ${m.size[1]}" preserveAspectRatio="none">${planSvg(pos, fwd, back)}</svg>
+    ${floorButtons}
+    <div class="plan-box" style="--plan-ratio: ${width / height}">
+      <img src="${m.plan[state.floor]}" alt="План: ${esc(label)}">
+      <svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="none">${planSvg(pos, segments)}</svg>
     </div>
     <p class="plan-note">${planNote(pos, fwd)}</p>`;
     el.querySelectorAll("button").forEach(
         (b) =>
             (b.onclick = () => {
-                state.floor = +b.dataset.f;
+                state.floor = floors.find((f) => String(f) === b.dataset.f);
                 renderPlan();
             }),
     );
     el.querySelector(".plan-box").onclick = (e) => {
         if (!DEBUG) return openPlanFs();
         const r = el.querySelector("svg").getBoundingClientRect();
-        const x = Math.round(((e.clientX - r.left) / r.width) * m.size[0]),
-            y = Math.round(((e.clientY - r.top) / r.height) * m.size[1]);
-        const txt = `[${state.floor}, ${x}, ${y}]`;
+        const x = Math.round(((e.clientX - r.left) / r.width) * width),
+            y = Math.round(((e.clientY - r.top) / r.height) * height);
+        const txt = JSON.stringify([state.floor, x, y]);
         el.querySelector(".plan-note").textContent = txt;
         navigator.clipboard?.writeText(txt);
     };
@@ -324,7 +371,7 @@ function openPos(pos) {
     state.pos = pos;
     state.visited.add(pos);
     const ex = exOf(pos);
-    state.floor = ex ? ex.at[0] : 1;
+    state.floor = ex?.at?.[0] ?? museumOf(pos)?.entry?.[0]?.[0] ?? 1;
     renderCard(pos);
     card().classList.add("open");
     card().classList.remove("collapsed");
@@ -350,10 +397,35 @@ $("nextBtn").onclick = () => {
         fitAll();
     } else openPos(n);
 };
-$("startBtn").onclick = () => {
+function startTour() {
     const next = items.findIndex((_, p) => !state.visited.has(p));
     openPos(next === -1 ? 0 : next);
+}
+const introDialog = $("introDialog");
+function openIntro() {
+    $("introAction").textContent = state.visited.size ? "К маршруту" : "Начать экскурсию";
+    introDialog.showModal();
+}
+$("startBtn").onclick = startTour;
+$("introBtn").onclick = openIntro;
+$("introAction").onclick = () => {
+    introDialog.close();
+    if (!state.visited.size) startTour();
 };
+introDialog.onclick = (event) => {
+    if (event.target === introDialog) introDialog.close();
+};
+
+function showIntroOnFirstVisit() {
+    const key = "art-of-love:intro-seen:v2";
+    try {
+        if (localStorage.getItem(key)) return;
+        localStorage.setItem(key, "1");
+    } catch {
+        // Если браузер блокирует хранилище, вступление всё равно доступно.
+    }
+    openIntro();
+}
 
 /* Ручка карточки: тап сворачивает/разворачивает, протяжка вниз (телефон) или вправо (десктоп) — свернуть,
    вверх или влево — развернуть. Сворачивание не сбрасывает текущую остановку, поэтому синяя линия остаётся. */
@@ -376,6 +448,7 @@ $("peek").onpointerup = (e) => {
 $("peek").onpointercancel = () => (peekStart = null);
 
 document.addEventListener("keydown", (e) => {
+    if (introDialog.open) return;
     if ($("planFs").classList.contains("open")) {
         if (e.key === "Escape") $("planFs").classList.remove("open");
         return;
@@ -960,6 +1033,7 @@ function notice(html) {
 /* ---------- Start ---------- */
 renderSidebar();
 syncSidebar();
+showIntroOnFirstVisit();
 if (YANDEX_API_KEY.includes("ВСТАВЬТЕ")) {
     notice(
         "Карта не загружена: укажите ключ в <code>YANDEX_API_KEY</code> в файле data.js. Список остановок и карточки уже работают.",
