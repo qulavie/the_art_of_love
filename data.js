@@ -286,7 +286,7 @@ const TOUR = {
             areas: [[1457, 360, 1485, 392]],
             images: [
               {
-                src: "img/hermitage/юноша с лютней.jpg"",
+                src: "img/hermitage/юноша с лютней.jpg",
                 caption: "Юноша с лютней",
               },
               {
@@ -343,7 +343,7 @@ const TOUR = {
             areas: [[238, 814, 300, 849]],
             images: [
               {
-                src: "img/hermitage/поцелуй украдкой.jpg"",
+                src: "img/hermitage/поцелуй украдкой.jpg",
                 caption: "Поцелуй украдкой",
               },
               {
@@ -370,7 +370,7 @@ const TOUR = {
       imageRatio: "4 / 3",
       images: [
         {
-          src: "img/russian-museum/русский музей.jpg"",
+          src: "img/russian-museum/русский музей.jpg",
           caption: "Русский музей",
         },
       ],
@@ -436,7 +436,7 @@ const TOUR = {
             ],
             images: [
               {
-                src: "img/russian-museum/последний день помпеи.jpg"",
+                src: "img/russian-museum/последний день помпеи.jpg",
                 caption: "Последний день Помпеи",
               },
               {
@@ -472,7 +472,7 @@ const TOUR = {
             ],
             images: [
               {
-                src: "img/russian-museum/осмеянный поцелуй.jpg"",
+                src: "img/russian-museum/осмеянный поцелуй.jpg",
                 caption: "Константин Сомов. Осмеянный поцелуй",
               },
               {
