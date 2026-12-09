@@ -121,6 +121,7 @@ const stopVisited = (si) =>
 
 function syncSidebar() {
     const cur = curStop();
+    $("themeBtn").hidden = cur >= 0;
     $("stops")
         .querySelectorAll(".stop")
         .forEach((li) => {
@@ -402,18 +403,46 @@ function startTour() {
     openPos(next === -1 ? 0 : next);
 }
 const introDialog = $("introDialog");
-function openIntro() {
-    $("introAction").textContent = state.visited.size ? "К маршруту" : "Начать экскурсию";
+function showIntroPage(page) {
+    introDialog.dataset.page = page;
+    $("introPrev").setAttribute("aria-disabled", page === 1);
+    $("introNext").setAttribute("aria-disabled", page === 2);
+}
+function openIntro(firstVisit = false) {
+    introDialog.toggleAttribute("data-first-visit", firstVisit);
+    showIntroPage(1);
+    $("introAction").textContent = firstVisit ? "Начать экскурсию" : "К маршруту";
     introDialog.showModal();
 }
 $("startBtn").onclick = startTour;
-$("introBtn").onclick = openIntro;
+$("introBtn").onclick = () => openIntro();
+$("introPrev").onclick = () => showIntroPage(1);
+$("introNext").onclick = () => showIntroPage(2);
 $("introAction").onclick = () => {
     introDialog.close();
     if (!state.visited.size) startTour();
 };
 introDialog.onclick = (event) => {
     if (event.target === introDialog) introDialog.close();
+};
+
+const themeDialog = $("themeDialog");
+const themeField = $("themeForm").elements.namedItem("theme");
+$("themeBtn").onclick = () => {
+    themeField.value = document.documentElement.dataset.theme || "system";
+    themeDialog.showModal();
+    themeDialog.querySelector("input:checked").focus();
+};
+$("themeForm").onchange = () => {
+    const theme = themeField.value;
+    if (theme === "system") delete document.documentElement.dataset.theme;
+    else document.documentElement.dataset.theme = theme;
+    try {
+        localStorage.setItem("art-of-love:theme", theme);
+    } catch {}
+};
+themeDialog.onclick = (event) => {
+    if (event.target === themeDialog) themeDialog.close();
 };
 
 function showIntroOnFirstVisit() {
@@ -424,7 +453,7 @@ function showIntroOnFirstVisit() {
     } catch {
         // Если браузер блокирует хранилище, вступление всё равно доступно.
     }
-    openIntro();
+    openIntro(true);
 }
 
 /* Ручка карточки: тап сворачивает/разворачивает, протяжка вниз (телефон) или вправо (десктоп) — свернуть,
@@ -448,7 +477,7 @@ $("peek").onpointerup = (e) => {
 $("peek").onpointercancel = () => (peekStart = null);
 
 document.addEventListener("keydown", (e) => {
-    if (introDialog.open) return;
+    if (introDialog.open || themeDialog.open) return;
     if ($("planFs").classList.contains("open")) {
         if (e.key === "Escape") $("planFs").classList.remove("open");
         return;

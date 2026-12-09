@@ -7,13 +7,19 @@
             content="width=device-width, initial-scale=1, viewport-fit=cover"
         />
         <title>Экскурсия по карте</title>
+        <script>
+            try {
+                const theme = localStorage.getItem("art-of-love:theme");
+                if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
+            } catch {}
+        </script>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
         <link
             href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Unbounded:wght@500;700&display=swap"
             rel="stylesheet"
         />
-        <link rel="stylesheet" href="styles.css?v=paper-intro" />
+        <link rel="stylesheet" href="styles.css?v=themes" />
     </head>
     <body>
         <div class="app">
@@ -29,9 +35,10 @@
                     <button class="start" id="startBtn">
                         Начать экскурсию
                     </button>
-                    <button class="intro-link" id="introBtn" type="button" aria-haspopup="dialog">
-                        Вступление
-                    </button>
+                    <div class="side-links">
+                        <button class="side-link" id="introBtn" type="button" aria-haspopup="dialog">Вступление</button>
+                        <button class="side-link" id="themeBtn" type="button" aria-haspopup="dialog">Тема</button>
+                    </div>
                 </div>
                 <div class="progress"><i id="prog"></i></div>
                 <ol class="stops" id="stops"></ol>
@@ -120,15 +127,31 @@
                             <use href="#intro-cartouche-outline" transform="translate(15 15) scale(.95 .925)" />
                         </g>
                     </svg>
-                    <div class="intro-copy-text" id="tourIntro"></div>
+                    <div class="intro-copy-text" id="tourIntro" aria-live="polite"></div>
                 </div>
+                <nav class="intro-pager" aria-label="Страницы вступления">
+                    <button id="introPrev" type="button" aria-label="Предыдущий абзац" aria-controls="tourIntro"><span aria-hidden="true">‹</span></button>
+                    <span class="intro-dots" aria-hidden="true"><i></i><i></i></span>
+                    <button id="introNext" type="button" aria-label="Следующий абзац" aria-controls="tourIntro"><span aria-hidden="true">›</span></button>
+                </nav>
                 <button class="start intro-action" id="introAction" type="button"></button>
             </div>
+        </dialog>
+        <dialog class="theme-dialog" id="themeDialog" aria-labelledby="themeTitle">
+            <form class="theme-panel" id="themeForm" method="dialog">
+                <h2 id="themeTitle">Тема</h2>
+                <div class="theme-options" role="radiogroup" aria-labelledby="themeTitle">
+                    <label><input type="radio" name="theme" value="light" /> Светлая</label>
+                    <label><input type="radio" name="theme" value="dark" /> Тёмная</label>
+                    <label><input type="radio" name="theme" value="system" checked /> Как в системе</label>
+                </div>
+                <button class="start theme-done" type="submit">Готово</button>
+            </form>
         </dialog>
         <div class="lightbox" id="lightbox"><img alt="" /></div>
         <div class="planfs" id="planFs"><div class="planfs-inner" id="planFsInner"></div></div>
 
         <script src="data.js?v=photo-paths-2"></script>
-        <script src="app.js?v=paper-intro"></script>
+        <script src="app.js?v=themes"></script>
     </body>
 </html>
